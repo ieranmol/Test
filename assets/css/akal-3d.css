@@ -1,0 +1,214 @@
+/* AKAL Engineering — 3D build sequence styles
+   Extends assets/css/styles.css. Uses the existing tokens (--navy, --teal,
+   --nav-h, --max, --ease). Every selector is namespaced .akl3d-* except the
+   .subnav block at the end, which fixes an existing unstyled component. */
+
+/* ---------- Scroll container ---------- */
+.akl3d-scroller {
+  position: relative;
+}
+
+.akl3d-sticky {
+  position: sticky;
+  top: var(--nav-h);
+  height: calc(100vh - var(--nav-h));
+  overflow: hidden;
+}
+
+.akl3d-canvas {
+  position: absolute;
+  inset: 0;
+}
+.akl3d-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Legibility wash so copy stays readable over the render */
+.akl3d-sticky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to right,
+    var(--navy) 0%,
+    rgba(0, 31, 63, 0.88) 26%,
+    rgba(0, 31, 63, 0) 54%);
+}
+@media (max-width: 900px) {
+  .akl3d-sticky::after {
+    background: linear-gradient(to bottom,
+      rgba(0, 31, 63, 0.25) 0%,
+      rgba(0, 31, 63, 0.92) 46%,
+      var(--navy) 74%);
+  }
+}
+
+/* ---------- Instrument readout ---------- */
+.akl3d-hud {
+  position: absolute;
+  top: 20px;
+  right: 22px;
+  z-index: 3;
+  pointer-events: none;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  line-height: 2;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.48);
+  text-transform: uppercase;
+}
+.akl3d-hud b {
+  font-weight: 500;
+  color: var(--teal-light);
+}
+.akl3d-hud b.qualified {
+  color: #7ef2c0;
+}
+.akl3d-hud hr {
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  margin: 7px 0;
+}
+@media (max-width: 720px) {
+  .akl3d-hud { font-size: 0.58rem; top: 12px; right: 14px; line-height: 1.9; }
+}
+
+/* ---------- Steps overlay ---------- */
+.akl3d-steps {
+  position: relative;
+  z-index: 2;
+  margin-top: calc(-100vh + var(--nav-h));
+}
+
+.akl3d-step {
+  min-height: calc(100vh - var(--nav-h));
+  display: flex;
+  align-items: center;
+}
+.akl3d-step > .wrap {
+  width: 100%;
+}
+.akl3d-copy {
+  max-width: 480px;
+}
+
+.akl3d-step h2 {
+  color: #fff;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  margin: 14px 0 16px;
+}
+.akl3d-step p {
+  color: rgba(255, 255, 255, 0.74);
+  margin: 0 0 20px;
+}
+
+.akl3d-index {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.42);
+}
+.akl3d-index b {
+  color: var(--teal-light);
+  font-weight: 500;
+}
+
+.akl3d-specs {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 22px;
+  padding: 0;
+}
+.akl3d-specs li {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(95, 208, 224, 0.32);
+  border-radius: 3px;
+  padding: 5px 9px;
+  background: rgba(23, 162, 184, 0.09);
+}
+
+/* ---------- Stage rail ---------- */
+.akl3d-rail {
+  position: absolute;
+  left: 22px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.akl3d-rail span {
+  display: block;
+  width: 20px;
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.22);
+  transition: background 0.35s var(--ease), width 0.35s var(--ease);
+}
+.akl3d-rail span.done { background: rgba(95, 208, 224, 0.45); }
+.akl3d-rail span.on   { background: var(--teal-light); width: 34px; }
+@media (max-width: 1100px) { .akl3d-rail { display: none; } }
+
+/* ---------- No-WebGL / no-JS fallback ---------- */
+.akl3d-canvas[data-akal-3d="unavailable"] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .akl3d-rail span { transition: none; }
+}
+
+/* =========================================================
+   FIX — .subnav was used in /services/ but had no CSS rules.
+   The capability index and its scroll-spy state rendered
+   unstyled. These are the missing declarations.
+   ========================================================= */
+.subnav {
+  position: sticky;
+  top: var(--nav-h);
+  z-index: 40;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: saturate(160%) blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.subnav .wrap {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.subnav .wrap::-webkit-scrollbar { display: none; }
+.subnav a {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 6px;
+  white-space: nowrap;
+  transition: color 0.25s var(--ease), background 0.25s var(--ease);
+}
+.subnav a:hover,
+.subnav a:focus-visible {
+  color: var(--navy);
+  background: var(--tint);
+}
+.subnav a.active {
+  color: var(--teal-dim);
+  background: var(--tint);
+  box-shadow: inset 0 -2px 0 var(--teal);
+}
