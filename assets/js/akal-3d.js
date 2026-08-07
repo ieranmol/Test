@@ -139,6 +139,25 @@
       return l;
     }
 
+    /* Sample a polyline at u in [0,1]; safe for 2-point paths. */
+    function samplePath(path, u) {
+      var n = path.length - 1;
+      if (n < 1) return path[0].clone();
+      var f = Math.min(Math.max(u, 0), 0.9999) * n;
+      var i = Math.floor(f);
+      return path[i].clone().lerp(path[i + 1], f - i);
+    }
+    function cone(r, h, color, o) {
+      o = o || {};
+      var m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 4),
+        new THREE.MeshStandardMaterial({ color: color, transparent: true,
+          opacity: o.opacity !== undefined ? o.opacity : 1,
+          emissive: o.emissive || 0x000000, emissiveIntensity: o.emissiveIntensity || 0,
+          roughness: 0.5 }));
+      m.userData.base = m.material.opacity;
+      return m;
+    }
+
     var matGrid  = new THREE.LineBasicMaterial({ color: C.teal, transparent: true, opacity: 0.22 });
     var matPlan  = new THREE.LineBasicMaterial({ color: C.tealLight, transparent: true, opacity: 1 });
     var matDim   = new THREE.LineBasicMaterial({ color: C.tealLight, transparent: true, opacity: 0.6 });
@@ -163,11 +182,75 @@
     G[0].add(scan);
     /* Datum origin marker, pulsing */
     var origin = box(0.3, 0.02, 0.3, C.tealLight, { emissive: C.tealLight, emissiveIntensity: 0.9 });
-    origin.position.set(0, 0.06, 0); origin.userData.pulse = true;
+    origin.position.set(0, 0.06, 0); origin.userData.pulse = true; origin.userData.until = 2.2;
     G[0].add(origin);
 
+    /* --- URS: specification sheets being written, with a pen --- */
+    [[-3.8, 2.5, -0.6, -0.22], [0, 2.75, 0.2, 0.05], [3.8, 2.45, -0.3, 0.26]].forEach(function (sh, si) {
+      var sheet = box(2.3, 0.03, 3.0, 0xf2f6f8, { rough: 0.85, opacity: 0.94 });
+      sheet.position.set(sh[0], sh[1], sh[2]);
+      sheet.rotation.set(-0.12, sh[3], 0.05);
+      sheet.userData.seq = si * 0.16;
+      sheet.userData.bob = si * 1.7;
+      sheet.userData.baseY = sh[1];
+      sheet.userData.until = 1.5;
+      G[0].add(sheet);
+
+      for (var ln = 0; ln < 7; ln++) {
+        var wRow = ln === 0 ? 1.2 : (1.75 - (ln % 3) * 0.3);
+        var row = box(wRow, 0.012, 0.07, ln === 0 ? C.teal : C.tealDim,
+                      { rough: 0.6, opacity: ln === 0 ? 0.95 : 0.7 });
+        row.position.set(sh[0] - (1.9 - wRow) / 2 + 0.1, sh[1] + 0.03, sh[2] - 1.15 + ln * 0.35);
+        row.rotation.set(-0.12, sh[3], 0.05);
+        row.userData.seq = si * 0.16 + 0.06 + ln * 0.05;
+        row.userData.bob = si * 1.7;
+        row.userData.baseY = sh[1] + 0.03;
+        row.userData.until = 1.5;
+        G[0].add(row);
+      }
+    });
+    /* Pen tracking across the middle sheet */
+    var pen = box(0.07, 0.62, 0.07, C.copper, { metal: 0.4, rough: 0.4 });
+    pen.rotation.set(0.34, 0, 0.26);
+    pen.userData.pen = true; pen.userData.until = 1.5;
+    G[0].add(pen);
+
     /* 01 — Site due diligence: boundary beyond the building line */
+    /* --- Site selection: candidate locations assessed on a map --- */
+    var mapPlane = box(17.6, 0.02, 12.6, 0x0a2340, { rough: 1, opacity: 0.55 });
+    mapPlane.position.set(0, 0.015, 0); mapPlane.userData.seq = 0; mapPlane.userData.until = 2.6;
+    G[1].add(mapPlane);
+    [0.42, 0.62, 0.82].forEach(function (k, ci) {
+      var contour = drawLine(rectPts(0, 0, 17.2 * k, 12.2 * k, 0.03, 14), matDim, 0.3, 0.08 + ci * 0.07);
+      contour.userData.until = 2.6;
+      G[1].add(contour);
+    });
     G[1].add(drawLine(rectPts(0, 0, 17.2, 12.2, 0.02, 22), matDim, 0.55, 0));
+
+    /* Candidate sites; the last is the one selected */
+    var SITES = [[-6.4, -4.4, 0], [5.6, -4.6, 0], [-5.8, 4.4, 0], [6.2, 4.2, 0], [0, 0, 1]];
+    SITES.forEach(function (s, sidx) {
+      var chosen = s[2] === 1;
+      var mk = cone(0.34, 0.95, chosen ? C.tealLight : C.metal,
+                    { emissive: chosen ? C.tealLight : 0x000000, emissiveIntensity: chosen ? 0.8 : 0 });
+      mk.rotation.x = Math.PI;                    /* point down, map-pin style */
+      mk.position.set(s[0], 0.75, s[1]);
+      mk.userData.seq = 0.18 + sidx * 0.11;
+      mk.userData.bob = sidx * 1.1;
+      mk.userData.baseY = 0.75;
+      mk.userData.until = chosen ? 2.9 : 1.75;    /* rejected sites drop away first */
+      G[1].add(mk);
+
+      if (chosen) {
+        var ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.8, 40),
+          new THREE.MeshBasicMaterial({ color: C.tealLight, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(s[0], 0.06, s[1]);
+        ring.userData.base = 0.7; ring.userData.ring = true;
+        ring.userData.seq = 0.5; ring.userData.until = 2.9;
+        G[1].add(ring);
+      }
+    });
     [[-8.6, -6.1], [8.6, -6.1], [8.6, 6.1], [-8.6, 6.1]].forEach(function (p, pi) {
       var pin = box(0.12, 0.9, 0.12, C.tealLight, { emissive: C.tealLight, emissiveIntensity: 0.5 });
       pin.position.set(p[0], 0.45, p[1]);
@@ -187,22 +270,99 @@
         zone.userData.flash = ri * 0.9;
         G[2].add(zone);
       }
+      /* Sketch overshoot: a second, offset outline so the plan reads
+         as drawn by hand rather than plotted. */
+      var jx = (ri % 2 ? 1 : -1) * 0.07, jz = (ri % 3 ? 1 : -1) * 0.06;
+      var sk = drawLine(rectPts(r.x + jx, r.z + jz, r.w, r.d, 0.028, 10), matPlan,
+                        0.28, ri / ROOMS.length + 0.05);
+      sk.userData.until = 3.4;
+      G[2].add(sk);
+    });
+
+    /* --- Detailed design: personnel and material flow --- */
+    var FLOWS = [
+      { color: C.tealLight, label: "personnel",
+        pts: [[-7.6, 3.65], [-3.2, 3.65], [-3.2, -0.85], [1.4, -0.85], [1.4, -3], [-1.6, -3]] },
+      { color: C.copper, label: "material",
+        pts: [[-5, -4.9], [-5, -3], [-1.6, -3], [1.4, -3], [1.4, -0.85], [1.3, 1.3], [4, 3.65]] }
+    ];
+    FLOWS.forEach(function (fl, fi) {
+      var path = fl.pts.map(function (q) { return new V(q[0], 1.35 + fi * 0.28, q[1]); });
+
+      var guide = new THREE.Line(new THREE.BufferGeometry().setFromPoints(path),
+        new THREE.LineBasicMaterial({ color: fl.color, transparent: true, opacity: 0.3 }));
+      guide.userData.base = 0.3; guide.userData.seq = fi * 0.12; guide.userData.until = 4.6;
+      G[3].add(guide);
+
+      for (var ai = 0; ai < 5; ai++) {
+        var ar = cone(0.15, 0.42, fl.color, { emissive: fl.color, emissiveIntensity: 0.65 });
+        ar.userData.flow = path;
+        ar.userData.speed = 0.055 + fi * 0.012;
+        ar.userData.offset = ai / 5;
+        ar.userData.seq = fi * 0.12 + 0.1;
+        ar.userData.until = 4.6;
+        G[3].add(ar);
+      }
     });
 
     /* 03 — Detailed design & DQ: dimension ticks */
     for (var dx = -7; dx <= 7; dx += 2) {
-      G[3].add(seg(new V(dx, 0.03, -5.4), new V(dx, 0.03, -4.9), matDim, 0.7));
-      G[3].add(seg(new V(dx, 0.03, 5.4),  new V(dx, 0.03, 4.9),  matDim, 0.7));
+      var d1 = seg(new V(dx, 0.03, -5.4), new V(dx, 0.03, -4.9), matDim, 0.7);
+      var d2 = seg(new V(dx, 0.03, 5.4),  new V(dx, 0.03, 4.9),  matDim, 0.7);
+      d1.userData.until = d2.userData.until = 5.4;
+      d1.userData.seq = d2.userData.seq = (dx + 7) / 14 * 0.4;
+      G[3].add(d1); G[3].add(d2);
     }
-    G[3].add(seg(new V(-7, 0.03, -5.15), new V(7, 0.03, -5.15), matDim, 0.7));
+    var dbase = seg(new V(-7, 0.03, -5.15), new V(7, 0.03, -5.15), matDim, 0.7);
+    dbase.userData.until = 5.4;
+    G[3].add(dbase);
 
     /* 04 — Procurement: long-lead equipment footprints reserved */
     [[-4.6, 1.3, 1.1], [-1.6, 1.3, 1.1], [-1.6, -3, 1.1], [1.4, -3, 1.1],
-     [1.3, 1.3, 3.2], [5, -3, 3.2]].forEach(function (f) {
-      var hw = f[2] / 2;
-      G[4].add(lineLoop([new V(f[0] - hw, 0.04, f[1] - hw), new V(f[0] + hw, 0.04, f[1] - hw),
-                         new V(f[0] + hw, 0.04, f[1] + hw), new V(f[0] - hw, 0.04, f[1] + hw)], matGhost, 0.85));
+     [1.3, 1.3, 3.2], [5, -3, 3.2]].forEach(function (f, fi2) {
+      var ghost = drawLine(rectPts(f[0], f[1], f[2], f[2], 0.04, 8), matGhost, 0.85, fi2 * 0.08);
+      ghost.userData.until = 6.2;
+      G[4].add(ghost);
     });
+
+    /* --- Procurement: lead-time programme above the plan --- */
+    var LEAD = [
+      { n: "AHU",            start: 0.00, len: 0.62 },
+      { n: "Panels",         start: 0.08, len: 0.44 },
+      { n: "Filling line",   start: 0.14, len: 0.82 },
+      { n: "Utilities skid", start: 0.30, len: 0.50 },
+      { n: "Ductwork",       start: 0.44, len: 0.34 },
+      { n: "Controls",       start: 0.58, len: 0.36 }
+    ];
+    var TL_X = -6.4, TL_W = 12.8, TL_Y = 3.1;
+    var axis = box(TL_W, 0.03, 0.03, C.tealLight, { emissive: C.tealLight, emissiveIntensity: 0.5 });
+    axis.position.set(TL_X + TL_W / 2, TL_Y + 0.55, -5.6);
+    axis.userData.seq = 0; axis.userData.until = 5.6;
+    G[4].add(axis);
+
+    LEAD.forEach(function (b, bi) {
+      var bw = TL_W * b.len;
+      var bar = box(bw, 0.16, 0.34, bi % 2 ? C.teal : C.tealDim, { rough: 0.5, opacity: 0.9 });
+      bar.position.set(TL_X + TL_W * b.start + bw / 2, TL_Y - bi * 0.42, -5.6);
+      bar.userData.seq = 0.08 + bi * 0.1;
+      bar.userData.growX = bw;                  /* bars extend left to right */
+      bar.userData.originX = TL_X + TL_W * b.start;
+      bar.userData.until = 5.6;
+      G[4].add(bar);
+
+      var ms = box(0.2, 0.2, 0.2, C.copper, { emissive: C.copper, emissiveIntensity: 0.7 });
+      ms.rotation.y = Math.PI / 4;
+      ms.position.set(TL_X + TL_W * (b.start + b.len), TL_Y - bi * 0.42, -5.6);
+      ms.userData.seq = 0.08 + bi * 0.1 + 0.06;
+      ms.userData.until = 5.6;
+      G[4].add(ms);
+    });
+    /* Sweeping "today" marker down the programme */
+    var todayLine = box(0.04, 2.9, 0.04, C.tealLight, { emissive: C.tealLight, emissiveIntensity: 0.9 });
+    todayLine.position.set(TL_X, TL_Y - 0.9, -5.6);
+    todayLine.userData.today = [TL_X, TL_W];
+    todayLine.userData.seq = 0.2; todayLine.userData.until = 5.6;
+    G[4].add(todayLine);
 
     /* 05 — Civil works & shell */
     var slab = box(14.4, 0.18, 9.4, C.slab, { rough: 0.95 });
@@ -217,8 +377,32 @@
     });
     [-4.5, 4.5].forEach(function (bz) {
       var beam = box(14.4, 0.3, 0.22, C.steel, { metal: 0.55, rough: 0.45 });
-      beam.position.set(0, 4.05, bz); G[5].add(beam);
+      beam.position.set(0, 4.05, bz);
+      beam.userData.seq = 0.55;
+      G[5].add(beam);
     });
+
+    /* --- Construction underway: tower crane --- */
+    var craneX = -9.6, craneZ = -5.8, mastH = 7.2;
+    var mast = box(0.24, mastH, 0.24, C.copper, { metal: 0.45, rough: 0.5 });
+    mast.position.set(craneX, mastH / 2, craneZ);
+    mast.userData.grow = true; mast.userData.growH = mastH; mast.userData.seq = 0;
+    G[5].add(mast);
+
+    var jib = new THREE.Group();
+    jib.position.set(craneX, mastH, craneZ);
+    jib.userData.crane = true;
+    G[5].add(jib);
+    var arm = box(8.4, 0.16, 0.16, C.copper, { metal: 0.45, rough: 0.5 });
+    arm.position.set(3.4, 0, 0); arm.userData.seq = 0.3; jib.add(arm);
+    var counter = box(2.4, 0.16, 0.16, C.copper, { metal: 0.45, rough: 0.5 });
+    counter.position.set(-1.4, 0, 0); counter.userData.seq = 0.3; jib.add(counter);
+    var cwt = box(0.5, 0.5, 0.5, C.steel, { metal: 0.5, rough: 0.5 });
+    cwt.position.set(-2.3, -0.2, 0); cwt.userData.seq = 0.34; jib.add(cwt);
+    var hoist = box(0.05, 2.6, 0.05, C.steel, { metal: 0.5, rough: 0.5, opacity: 0.85 });
+    hoist.position.set(5.6, -1.3, 0); hoist.userData.seq = 0.4; jib.add(hoist);
+    var load = box(0.5, 0.34, 0.5, C.panelDim, { rough: 0.7 });
+    load.position.set(5.6, -2.75, 0); load.userData.seq = 0.44; jib.add(load);
 
     /* 06 — Floor finishes */
     ROOMS.forEach(function (r) {
@@ -457,7 +641,44 @@
             o.position.y = (u.growH / 2) * s;
           }
 
+          /* Transient props clear once their stage has passed */
+          if (u.until !== undefined) {
+            o.material.opacity *= (1 - ease(Math.min(Math.max((sf - u.until) / 0.7, 0), 1)));
+          }
+          /* Programme bars extend along their length */
+          if (u.growX) {
+            o.scale.x = Math.max(tt, 0.001);
+            o.position.x = u.originX + (u.growX / 2) * Math.max(tt, 0.001);
+          }
+
           if (reduceMotion) continue;
+
+          /* Pen tracking across the specification sheet */
+          if (u.pen) {
+            var pu = (clock * 0.30) % 1;
+            o.position.set(-0.85 + pu * 1.75, 3.05, -0.9 + ((clock * 0.30) % 7) * 0.42 - 0.4);
+          }
+          /* Site marker ring expanding on the selected location */
+          if (u.ring) {
+            var rp = (clock * 0.5) % 1;
+            o.scale.setScalar(0.5 + rp * 2.4);
+            o.material.opacity *= (1 - rp);
+          }
+          /* Flow arrows travelling their route */
+          if (u.flow) {
+            var fu = (clock * u.speed + u.offset) % 1;
+            var here = samplePath(u.flow, fu);
+            var ahead = samplePath(u.flow, Math.min(fu + 0.02, 0.999));
+            o.position.copy(here);
+            if (ahead.distanceTo(here) > 0.0001) {
+              o.lookAt(ahead);
+              o.rotateX(Math.PI / 2);
+            }
+          }
+          /* Programme "today" marker sweeping the timeline */
+          if (u.today) {
+            o.position.x = u.today[0] + ((clock * 0.16) % 1) * u.today[1];
+          }
 
           /* Survey scan sweeping the site during definition */
           if (u.scan) {
@@ -482,6 +703,13 @@
         }
       }
 
+      /* Tower crane slewing */
+      if (!reduceMotion) {
+        for (var cq = 0; cq < G[5].children.length; cq++) {
+          if (G[5].children[cq].userData.crane) G[5].children[cq].rotation.y = clock * 0.16;
+        }
+      }
+
       /* Survey scan retires once design is fixed */
       var scanOut = ease(Math.min(Math.max((sf - 3) / 0.8, 0), 1));
       for (var sc = 0; sc < NODES[0].length; sc++) {
@@ -489,11 +717,14 @@
           NODES[0][sc].material.opacity *= (1 - scanOut);
       }
 
-      /* Early design linework recedes once the shell is up */
+      /* Anything in the early groups without its own `until` still
+         recedes once the shell is up. */
       var fade = ease(Math.min(Math.max((sf - 5) / 0.7, 0), 1));
       [0, 1, 3, 4].forEach(function (gi2) {
         var l = NODES[gi2];
-        for (var m = 0; m < l.length; m++) l[m].material.opacity *= (1 - 0.85 * fade);
+        for (var m = 0; m < l.length; m++) {
+          if (l[m].userData.until === undefined) l[m].material.opacity *= (1 - 0.85 * fade);
+        }
       });
       var planFade = ease(Math.min(Math.max((sf - 6) / 0.7, 0), 1));
       for (var pf = 0; pf < NODES[2].length; pf++) NODES[2][pf].material.opacity *= (1 - 0.8 * planFade);
