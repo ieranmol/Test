@@ -1,43 +1,52 @@
-/* AKAL Engineering — 3D facility build sequence
-   Mounts a scroll-driven WebGL scene into a container.
-   Depends on Three.js r128, lazy-loaded on first need.
-   Usage:  AkalScene.mount({ scroller: el, canvas: el, mode: "full" | "hero" })
-   Palette is read from the site's CSS custom properties in styles.css. */
+/* AKAL Engineering — GMP facility delivery, 20-stage 3D build sequence
+   Scroll-driven WebGL scene. Three.js r128, lazy-loaded on approach.
+   Usage:  AkalScene.mount({ scroller, canvas, onStage })
+
+   Stage -> geometry group index:
+    0 URS & feasibility            10 HVAC ducting
+    1 Site due diligence           11 AHU installation
+    2 Conceptual design            12 Process utilities
+    3 Detailed design & DQ         13 Electrical, BMS & EMS
+    4 Procurement                  14 Cleanroom ceiling & HEPA
+    5 Civil works & shell          15 Process equipment
+    6 Floor finishes               16 Packaging & serialization
+    7 Walls                        17 Commissioning
+    8 Windows & doors              18 Qualification & validation
+    9 Classification & airlocks    19 Handover                          */
 (function (w, d) {
   "use strict";
 
   var THREE_SRC = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
   var reduceMotion = w.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var STAGES = 20;
 
-  /* ---------- Lazy Three.js loader (single instance, shared across mounts) ---------- */
   var threePromise = null;
   function loadThree() {
     if (w.THREE) return Promise.resolve(w.THREE);
     if (threePromise) return threePromise;
     threePromise = new Promise(function (res, rej) {
       var s = d.createElement("script");
-      s.src = THREE_SRC;
-      s.async = true;
+      s.src = THREE_SRC; s.async = true;
       s.setAttribute("data-akal-three", "");
       s.onload = function () { res(w.THREE); };
-      s.onerror = function () { rej(new Error("three.js failed to load")); };
+      s.onerror = function () { rej(new Error("three.js unavailable")); };
       d.head.appendChild(s);
     });
     return threePromise;
   }
 
-  /* ---------- Facility model data: 14 x 9 footprint on a 1m setting-out grid ---------- */
+  /* ---------- Facility data: 14 x 9 footprint on a 1 m setting-out grid ---------- */
   var ROOMS = [
-    { n: "Raw Material Store", x: -5,   z: -3,    w: 4,   d: 3,   cls: 0 },
-    { n: "Dispensing",         x: -1.6, z: -3,    w: 2.8, d: 3,   cls: 2 },
-    { n: "Granulation",        x: 1.4,  z: -3,    w: 3.2, d: 3,   cls: 2 },
-    { n: "Plant Room",         x: 5,    z: -3,    w: 4,   d: 3,   cls: 3 },
-    { n: "Primary Corridor",   x: 0,    z: -0.85, w: 14,  d: 1.3, cls: 1 },
-    { n: "Compression",        x: -5.2, z: 1.3,   w: 3.6, d: 3,   cls: 2 },
-    { n: "Coating",            x: -1.9, z: 1.3,   w: 3,   d: 3,   cls: 2 },
-    { n: "Packaging Hall",     x: 1.3,  z: 1.3,   w: 3.4, d: 3,   cls: 1 },
-    { n: "QC Laboratory",      x: 5,    z: 1.3,   w: 4,   d: 3,   cls: 0 },
-    { n: "Dispatch & Airlocks",x: 0,    z: 3.65,  w: 14,  d: 1.7, cls: 0 }
+    { n: "Raw Material Store",  x: -5,   z: -3,    w: 4,   d: 3,   cls: 0 },
+    { n: "Dispensing",          x: -1.6, z: -3,    w: 2.8, d: 3,   cls: 2 },
+    { n: "Granulation",         x: 1.4,  z: -3,    w: 3.2, d: 3,   cls: 2 },
+    { n: "Plant Room",          x: 5,    z: -3,    w: 4,   d: 3,   cls: 3 },
+    { n: "Primary Corridor",    x: 0,    z: -0.85, w: 14,  d: 1.3, cls: 1 },
+    { n: "Compression",         x: -5.2, z: 1.3,   w: 3.6, d: 3,   cls: 2 },
+    { n: "Coating",             x: -1.9, z: 1.3,   w: 3,   d: 3,   cls: 2 },
+    { n: "Packaging Hall",      x: 1.3,  z: 1.3,   w: 3.4, d: 3,   cls: 1 },
+    { n: "QC Laboratory",       x: 5,    z: 1.3,   w: 4,   d: 3,   cls: 0 },
+    { n: "Dispatch & Airlocks", x: 0,    z: 3.65,  w: 14,  d: 1.7, cls: 0 }
   ];
   var WALLS_X = [
     { z: -4.5, a: -7, b: 7 }, { z: -1.5, a: -7, b: 7 }, { z: -0.2, a: -7, b: 7 },
@@ -51,41 +60,28 @@
   ];
   var WH = 3.0, WT = 0.12;
 
-  /* Palette — matches --navy / --teal / --teal-light in styles.css */
   var C = {
-    teal:      0x17a2b8,
-    tealLight: 0x5fd0e0,
-    tealDim:   0x128293,
-    panel:     0xdfe7ee,
-    panelDim:  0xb8c6d4,
-    metal:     0x8fa3b5,
-    slab:      0x0b2b4a,
-    glass:     0x5fd0e0
+    teal: 0x17a2b8, tealLight: 0x5fd0e0, tealDim: 0x128293,
+    panel: 0xdfe7ee, panelDim: 0xb8c6d4, metal: 0x8fa3b5,
+    steel: 0x6d8296, slab: 0x0b2b4a, glass: 0x5fd0e0, copper: 0xc98f6a
   };
 
   function mount(opts) {
-    var scroller = opts.scroller;
-    var host = opts.canvas;
-    var mode = opts.mode || "full";
-    if (!scroller || !host) return;
-
-    loadThree().then(function (THREE) {
-      build(THREE, scroller, host, mode, opts);
-    }).catch(function () {
-      /* Silent: markup stays fully readable without the scene. */
-      host.setAttribute("data-akal-3d", "unavailable");
-    });
+    if (!opts || !opts.scroller || !opts.canvas) return;
+    loadThree()
+      .then(function (T) { build(T, opts); })
+      .catch(function () { opts.canvas.setAttribute("data-akal-3d", "unavailable"); });
   }
 
-  function build(THREE, scroller, host, mode, opts) {
+  function build(THREE, opts) {
+    var scroller = opts.scroller, host = opts.canvas;
+
     var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(w.devicePixelRatio, 2));
-    renderer.setSize(host.clientWidth, host.clientHeight);
     host.appendChild(renderer.domElement);
 
     var scene = new THREE.Scene();
-    var camera = new THREE.PerspectiveCamera(38, host.clientWidth / host.clientHeight, 0.1, 200);
-
+    var camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
     scene.add(new THREE.HemisphereLight(0xdff2f7, 0x02182e, 1.0));
     var key = new THREE.DirectionalLight(0xffffff, 0.6); key.position.set(9, 16, 7); scene.add(key);
     var rim = new THREE.DirectionalLight(C.teal, 0.45); rim.position.set(-9, 5, -8); scene.add(rim);
@@ -93,170 +89,247 @@
     var plant = new THREE.Group();
     scene.add(plant);
 
-    var G = [];
-    for (var i = 0; i < 10; i++) { var g = new THREE.Group(); plant.add(g); G.push(g); }
+    var G = [], i;
+    for (i = 0; i < STAGES; i++) { var g = new THREE.Group(); plant.add(g); G.push(g); }
 
     function box(bw, bh, bd, color, o) {
       o = o || {};
-      var m = new THREE.MeshStandardMaterial({
-        color: color,
-        roughness: o.rough !== undefined ? o.rough : 0.75,
-        metalness: o.metal || 0,
-        transparent: true,
+      var mat = new THREE.MeshStandardMaterial({
+        color: color, roughness: o.rough !== undefined ? o.rough : 0.75,
+        metalness: o.metal || 0, transparent: true,
         opacity: o.opacity !== undefined ? o.opacity : 1,
-        emissive: o.emissive || 0x000000,
-        emissiveIntensity: o.emissiveIntensity || 0
+        emissive: o.emissive || 0x000000, emissiveIntensity: o.emissiveIntensity || 0
       });
-      var mesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), m);
-      mesh.userData.base = m.opacity;
-      return mesh;
+      var m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mat);
+      m.userData.base = mat.opacity;
+      return m;
+    }
+    var V = THREE.Vector3;
+    function lineLoop(pts, mat, base) {
+      var l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), mat);
+      l.userData.base = base; return l;
+    }
+    function seg(a, b, mat, base) {
+      var l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), mat);
+      l.userData.base = base; return l;
     }
 
-    /* 00 — Plan linework over the blueprint grid */
-    var lineMat = new THREE.LineBasicMaterial({ color: C.tealLight, transparent: true, opacity: 1 });
-    var gridMat = new THREE.LineBasicMaterial({ color: C.teal, transparent: true, opacity: 0.22 });
-    ROOMS.forEach(function (r) {
-      var hw = r.w / 2, hd = r.d / 2, y = 0.02;
-      var geo = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(r.x - hw, y, r.z - hd), new THREE.Vector3(r.x + hw, y, r.z - hd),
-        new THREE.Vector3(r.x + hw, y, r.z + hd), new THREE.Vector3(r.x - hw, y, r.z + hd)
-      ]);
-      var loop = new THREE.LineLoop(geo, lineMat);
-      loop.userData.base = 1;
-      G[0].add(loop);
+    var matGrid  = new THREE.LineBasicMaterial({ color: C.teal, transparent: true, opacity: 0.22 });
+    var matPlan  = new THREE.LineBasicMaterial({ color: C.tealLight, transparent: true, opacity: 1 });
+    var matDim   = new THREE.LineBasicMaterial({ color: C.tealLight, transparent: true, opacity: 0.6 });
+    var matGhost = new THREE.LineBasicMaterial({ color: C.copper, transparent: true, opacity: 0.85 });
+
+    /* 00 — URS & feasibility: bare setting-out datum */
+    for (var gx = -7; gx <= 7; gx += 1)
+      G[0].add(seg(new V(gx, 0.01, -4.5), new V(gx, 0.01, 4.5), matGrid, 0.22));
+    for (var gz = -4.5; gz <= 4.5; gz += 1)
+      G[0].add(seg(new V(-7, 0.01, gz), new V(7, 0.01, gz), matGrid, 0.22));
+
+    /* 01 — Site due diligence: boundary beyond the building line */
+    G[1].add(lineLoop([new V(-8.6, 0.02, -6.1), new V(8.6, 0.02, -6.1),
+                       new V(8.6, 0.02, 6.1),  new V(-8.6, 0.02, 6.1)], matDim, 0.55));
+    [[-8.6, -6.1], [8.6, -6.1], [8.6, 6.1], [-8.6, 6.1]].forEach(function (p) {
+      var pin = box(0.12, 0.9, 0.12, C.tealLight, { emissive: C.tealLight, emissiveIntensity: 0.5 });
+      pin.position.set(p[0], 0.45, p[1]); G[1].add(pin);
     });
-    for (var gx = -7; gx <= 7; gx += 1) {
-      var lgx = new THREE.Line(new THREE.BufferGeometry().setFromPoints(
-        [new THREE.Vector3(gx, 0.01, -4.5), new THREE.Vector3(gx, 0.01, 4.5)]), gridMat);
-      lgx.userData.base = 0.22; G[0].add(lgx);
-    }
-    for (var gz = -4.5; gz <= 4.5; gz += 1) {
-      var lgz = new THREE.Line(new THREE.BufferGeometry().setFromPoints(
-        [new THREE.Vector3(-7, 0.01, gz), new THREE.Vector3(7, 0.01, gz)]), gridMat);
-      lgz.userData.base = 0.22; G[0].add(lgz);
-    }
 
-    /* 01 — Floor slab */
+    /* 02 — Conceptual design: room zoning */
+    ROOMS.forEach(function (r) {
+      var hw = r.w / 2, hd = r.d / 2;
+      G[2].add(lineLoop([new V(r.x - hw, 0.03, r.z - hd), new V(r.x + hw, 0.03, r.z - hd),
+                         new V(r.x + hw, 0.03, r.z + hd), new V(r.x - hw, 0.03, r.z + hd)], matPlan, 1));
+    });
+
+    /* 03 — Detailed design & DQ: dimension ticks */
+    for (var dx = -7; dx <= 7; dx += 2) {
+      G[3].add(seg(new V(dx, 0.03, -5.4), new V(dx, 0.03, -4.9), matDim, 0.7));
+      G[3].add(seg(new V(dx, 0.03, 5.4),  new V(dx, 0.03, 4.9),  matDim, 0.7));
+    }
+    G[3].add(seg(new V(-7, 0.03, -5.15), new V(7, 0.03, -5.15), matDim, 0.7));
+
+    /* 04 — Procurement: long-lead equipment footprints reserved */
+    [[-4.6, 1.3, 1.1], [-1.6, 1.3, 1.1], [-1.6, -3, 1.1], [1.4, -3, 1.1],
+     [1.3, 1.3, 3.2], [5, -3, 3.2]].forEach(function (f) {
+      var hw = f[2] / 2;
+      G[4].add(lineLoop([new V(f[0] - hw, 0.04, f[1] - hw), new V(f[0] + hw, 0.04, f[1] - hw),
+                         new V(f[0] + hw, 0.04, f[1] + hw), new V(f[0] - hw, 0.04, f[1] + hw)], matGhost, 0.85));
+    });
+
+    /* 05 — Civil works & shell */
     var slab = box(14.4, 0.18, 9.4, C.slab, { rough: 0.95 });
-    slab.position.y = -0.09; G[1].add(slab);
+    slab.position.y = -0.09; G[5].add(slab);
+    [-7, -3.5, 0, 3.5, 7].forEach(function (cx) {
+      [-4.5, 4.5].forEach(function (cz) {
+        var col = box(0.26, 4.2, 0.26, C.steel, { metal: 0.55, rough: 0.45 });
+        col.position.set(cx, 2.1, cz);
+        col.userData.grow = true; col.userData.growH = 4.2;
+        G[5].add(col);
+      });
+    });
+    [-4.5, 4.5].forEach(function (bz) {
+      var beam = box(14.4, 0.3, 0.22, C.steel, { metal: 0.55, rough: 0.45 });
+      beam.position.set(0, 4.05, bz); G[5].add(beam);
+    });
+
+    /* 06 — Floor finishes */
     ROOMS.forEach(function (r) {
       if (r.cls !== 2) return;
       var f = box(r.w - 0.1, 0.03, r.d - 0.1, C.tealDim, { rough: 0.5, opacity: 0.55 });
-      f.position.set(r.x, 0.015, r.z); G[1].add(f);
+      f.position.set(r.x, 0.015, r.z); G[6].add(f);
     });
 
-    /* 02 — Walls */
+    /* 07 — Walls */
     function wall(cx, cz, ww, wd) {
       var m = box(ww, WH, wd, C.panel, { rough: 0.7 });
       m.position.set(cx, WH / 2, cz);
-      m.userData.grow = true;
-      G[2].add(m);
+      m.userData.grow = true; m.userData.growH = WH;
+      G[7].add(m);
     }
     WALLS_X.forEach(function (o) { wall((o.a + o.b) / 2, o.z, o.b - o.a, WT); });
     WALLS_Z.forEach(function (o) { wall(o.x, (o.a + o.b) / 2, WT, o.b - o.a); });
 
-    /* 03 — Flush vision panels */
+    /* 08 — Windows & doors */
     [{ z: -1.5, xs: [-5, -1.6, 1.4, 5] }, { z: -0.2, xs: [-5.2, -1.9, 1.3, 5] },
      { z: -4.5, xs: [-5, -1.6, 1.4] },    { z: 4.5,  xs: [-4, 0, 4] }].forEach(function (s) {
       s.xs.forEach(function (x) {
         var pane = box(1.25, 0.8, WT + 0.05, C.glass, { opacity: 0.38, rough: 0.15, metal: 0.1 });
-        pane.position.set(x, 1.75, s.z); G[3].add(pane);
+        pane.position.set(x, 1.75, s.z); G[8].add(pane);
         var fr = box(1.4, 0.94, WT + 0.02, C.panelDim, { rough: 0.6 });
-        fr.position.set(x, 1.75, s.z); G[3].add(fr);
+        fr.position.set(x, 1.75, s.z); G[8].add(fr);
       });
     });
 
-    /* 04 — Classified zones + airlocks */
+    /* 09 — Classification & airlocks */
     ROOMS.forEach(function (r) {
       if (r.cls !== 2 && r.cls !== 1) return;
       var vol = box(r.w - 0.16, WH - 0.1, r.d - 0.16, r.cls === 2 ? C.teal : C.tealDim,
                     { opacity: r.cls === 2 ? 0.12 : 0.07, rough: 1 });
-      vol.position.set(r.x, (WH - 0.1) / 2, r.z); G[4].add(vol);
+      vol.position.set(r.x, (WH - 0.1) / 2, r.z); G[9].add(vol);
     });
     [[-3.6, -0.85], [0.6, -0.85], [4.2, -0.85]].forEach(function (p) {
       var al = box(1.1, WH - 0.2, 1.1, C.tealLight, { opacity: 0.18, rough: 1 });
-      al.position.set(p[0], (WH - 0.2) / 2, p[1]); G[4].add(al);
+      al.position.set(p[0], (WH - 0.2) / 2, p[1]); G[9].add(al);
     });
 
-    /* 05 — Ducting */
+    /* 10 — HVAC ducting */
     var main = box(13.4, 0.5, 0.62, C.metal, { metal: 0.5, rough: 0.4 });
-    main.position.set(0, 3.62, -0.85); G[5].add(main);
+    main.position.set(0, 3.62, -0.85); G[10].add(main);
     var ret = box(13.4, 0.36, 0.44, C.metal, { metal: 0.5, rough: 0.4 });
-    ret.position.set(0, 3.62, -0.1); G[5].add(ret);
+    ret.position.set(0, 3.62, -0.1); G[10].add(ret);
     ROOMS.forEach(function (r) {
       if (r.cls !== 2) return;
-      var len = Math.abs(r.z + 0.85);
-      var br = box(0.42, 0.34, len, C.metal, { metal: 0.5, rough: 0.4 });
-      br.position.set(r.x, 3.6, (r.z - 0.85) / 2); G[5].add(br);
+      var br = box(0.42, 0.34, Math.abs(r.z + 0.85), C.metal, { metal: 0.5, rough: 0.4 });
+      br.position.set(r.x, 3.6, (r.z - 0.85) / 2); G[10].add(br);
       var dr = box(0.42, 0.5, 0.42, C.metal, { metal: 0.5, rough: 0.4 });
-      dr.position.set(r.x, 3.35, r.z); G[5].add(dr);
+      dr.position.set(r.x, 3.35, r.z); G[10].add(dr);
     });
 
-    /* 06 — AHU */
+    /* 11 — AHU installation */
     var ahu = box(3.2, 2.3, 2.2, C.metal, { metal: 0.35, rough: 0.5 });
-    ahu.position.set(5, 1.15, -3); G[6].add(ahu);
+    ahu.position.set(5, 1.15, -3); G[11].add(ahu);
     [-1.1, -0.3, 0.5, 1.3].forEach(function (o) {
-      var seg = box(0.06, 2.1, 2.05, C.teal, { metal: 0.4, rough: 0.45, emissive: C.teal, emissiveIntensity: 0.25 });
-      seg.position.set(5 + o, 1.15, -3); G[6].add(seg);
+      var sg = box(0.06, 2.1, 2.05, C.teal, { metal: 0.4, rough: 0.45, emissive: C.teal, emissiveIntensity: 0.25 });
+      sg.position.set(5 + o, 1.15, -3); G[11].add(sg);
     });
     var riser = box(0.7, 1.4, 0.7, C.metal, { metal: 0.5, rough: 0.4 });
-    riser.position.set(5, 3.0, -3); G[6].add(riser);
+    riser.position.set(5, 3.0, -3); G[11].add(riser);
     var spur = box(0.6, 0.5, 2.2, C.metal, { metal: 0.5, rough: 0.4 });
-    spur.position.set(5, 3.62, -1.95); G[6].add(spur);
+    spur.position.set(5, 3.62, -1.95); G[11].add(spur);
 
-    /* 07 — Walkable ceiling + terminal HEPA */
+    /* 12 — Process utilities: pipe rack + skids */
+    [2.35, 2.62].forEach(function (y, k) {
+      var pipe = box(13.4, 0.13, 0.13, k ? C.copper : C.panelDim, { metal: 0.6, rough: 0.35 });
+      pipe.position.set(0, y, -1.35); G[12].add(pipe);
+    });
+    for (var px = -6; px <= 6; px += 2) {
+      var hanger = box(0.06, 0.5, 0.06, C.steel, { metal: 0.5, rough: 0.5 });
+      hanger.position.set(px, 2.75, -1.35); G[12].add(hanger);
+    }
+    [3.9, 4.9, 5.9].forEach(function (sx) {
+      var skid = box(0.8, 0.9, 0.8, C.panelDim, { metal: 0.4, rough: 0.5 });
+      skid.position.set(sx, 0.45, -3.9); G[12].add(skid);
+    });
+
+    /* 13 — Electrical, BMS & EMS */
+    var tray = box(13.4, 0.08, 0.34, C.steel, { metal: 0.6, rough: 0.4 });
+    tray.position.set(0, 2.92, -0.35); G[13].add(tray);
+    [[-6.4, -1.2], [6.4, -1.2]].forEach(function (p) {
+      var panel = box(0.24, 1.6, 0.9, C.panelDim, { metal: 0.45, rough: 0.5 });
+      panel.position.set(p[0], 0.8, p[1]); G[13].add(panel);
+    });
+    ROOMS.forEach(function (r) {
+      if (r.cls !== 2 && r.cls !== 1) return;
+      var sensor = box(0.16, 0.16, 0.16, C.tealLight, { emissive: C.tealLight, emissiveIntensity: 0.8 });
+      sensor.position.set(r.x + r.w / 2 - 0.35, 2.2, r.z - r.d / 2 + 0.2); G[13].add(sensor);
+    });
+
+    /* 14 — Cleanroom ceiling & terminal HEPA */
     ROOMS.forEach(function (r) {
       if (r.cls !== 2 && r.cls !== 1) return;
       var c = box(r.w - 0.14, 0.09, r.d - 0.14, C.panelDim, { rough: 0.8 });
-      c.position.set(r.x, WH - 0.06, r.z); G[7].add(c);
+      c.position.set(r.x, WH - 0.06, r.z); G[14].add(c);
       if (r.cls !== 2) return;
       var cols = Math.max(1, Math.floor(r.w / 1.5)), rows = Math.max(1, Math.floor(r.d / 1.5));
       for (var a = 0; a < cols; a++) for (var b = 0; b < rows; b++) {
-        var hepa = box(0.62, 0.07, 0.62, 0xffffff,
-                       { rough: 0.25, emissive: C.tealLight, emissiveIntensity: 0.35 });
-        hepa.position.set(r.x - r.w / 2 + (a + 0.5) * (r.w / cols),
-                          WH - 0.13,
-                          r.z - r.d / 2 + (b + 0.5) * (r.d / rows));
-        G[7].add(hepa);
+        var h = box(0.62, 0.07, 0.62, 0xffffff, { rough: 0.25, emissive: C.tealLight, emissiveIntensity: 0.35 });
+        h.position.set(r.x - r.w / 2 + (a + 0.5) * (r.w / cols), WH - 0.13,
+                       r.z - r.d / 2 + (b + 0.5) * (r.d / rows));
+        G[14].add(h);
       }
     });
 
-    /* 08 — Packaging line + vessels */
+    /* 15 — Process equipment */
+    [[-4.6, 1.3], [-1.6, 1.3], [-1.6, -3], [1.4, -3]].forEach(function (p) {
+      var v = box(0.9, 1.5, 0.9, C.metal, { metal: 0.35, rough: 0.5 });
+      v.position.set(p[0], 0.75, p[1]); G[15].add(v);
+      var cap = box(0.96, 0.08, 0.96, C.teal, { emissive: C.teal, emissiveIntensity: 0.25 });
+      cap.position.set(p[0], 1.54, p[1]); G[15].add(cap);
+    });
+
+    /* 16 — Packaging line & serialization */
     var conv = box(3.0, 0.12, 0.34, C.metal, { metal: 0.5, rough: 0.4 });
-    conv.position.set(1.3, 0.75, 1.3); G[8].add(conv);
+    conv.position.set(1.3, 0.75, 1.3); G[16].add(conv);
     [[-1.15, 0.95, 0.6], [-0.35, 1.25, 0.72], [0.45, 1.05, 0.6], [1.2, 1.35, 0.8]].forEach(function (m) {
       var mach = box(0.6, m[1], m[2], C.panelDim, { metal: 0.3, rough: 0.55 });
-      mach.position.set(1.3 + m[0], m[1] / 2, 1.3); G[8].add(mach);
-      var cap = box(0.64, 0.06, m[2] + 0.04, C.teal, { rough: 0.5, emissive: C.teal, emissiveIntensity: 0.3 });
-      cap.position.set(1.3 + m[0], m[1] + 0.03, 1.3); G[8].add(cap);
+      mach.position.set(1.3 + m[0], m[1] / 2, 1.3); G[16].add(mach);
+      var cap2 = box(0.64, 0.06, m[2] + 0.04, C.teal, { rough: 0.5, emissive: C.teal, emissiveIntensity: 0.3 });
+      cap2.position.set(1.3 + m[0], m[1] + 0.03, 1.3); G[16].add(cap2);
     });
-    [[-4.6, 1.3], [-1.6, 1.3], [-1.6, -3], [1.4, -3]].forEach(function (p) {
-      var v = box(0.9, 1.5, 0.9, C.metal, { metal: 0.3, rough: 0.55 });
-      v.position.set(p[0], 0.75, p[1]); G[8].add(v);
+    var cam = box(0.18, 0.18, 0.18, C.tealLight, { emissive: C.tealLight, emissiveIntensity: 0.9 });
+    cam.position.set(1.65, 1.7, 1.3); G[16].add(cam);
+
+    /* 17 — Commissioning: test points */
+    [[-5, -3], [-1.6, -3], [1.4, -3], [-5.2, 1.3],
+     [-1.9, 1.3], [1.3, 1.3], [0, -0.85], [5, -3]].forEach(function (p) {
+      var tp = box(0.14, 0.14, 0.14, C.copper, { emissive: C.copper, emissiveIntensity: 0.7 });
+      tp.position.set(p[0], 2.4, p[1]); G[17].add(tp);
     });
 
-    /* 09 — Handover: qualified-state wash, no new geometry */
+    /* 18 — Qualification & validation: certification tags */
+    ROOMS.forEach(function (r) {
+      if (r.cls !== 2) return;
+      var tag = box(0.5, 0.5, 0.03, C.tealLight, { emissive: C.tealLight, emissiveIntensity: 0.75, opacity: 0.9 });
+      tag.position.set(r.x, 2.2, r.z - r.d / 2 + 0.08); G[18].add(tag);
+    });
+
+    /* 19 — Handover: qualified wash, no new geometry */
     var QUAL = new THREE.Color(C.tealLight);
 
-    /* ---------- Cached traverse targets (avoids walking the graph each frame) ---------- */
+    /* ---------- Cache traverse targets once ---------- */
     var NODES = [];
-    for (var gi = 0; gi < 10; gi++) {
+    for (var gi = 0; gi < STAGES; gi++) {
       var list = [];
       G[gi].traverse(function (o) { if (o.material) list.push(o); });
+      list.forEach(function (o) { if (o.material.color) o.userData.orig = o.material.color.clone(); });
       NODES.push(list);
     }
-    NODES.forEach(function (list) {
-      list.forEach(function (o) {
-        if (o.material && o.material.color) o.userData.orig = o.material.color.clone();
-      });
-    });
 
-    /* ---------- Scroll progress from the section, not the document ---------- */
-    var prog = 0, targetProg = 0;
+    /* ---------- Scroll progress read from the section ---------- */
+    var prog = 0, target = 0;
     function readProgress() {
       var r = scroller.getBoundingClientRect();
       var span = r.height - w.innerHeight;
-      targetProg = span > 0 ? Math.min(Math.max(-r.top / span, 0), 1) : 0;
+      target = span > 0 ? Math.min(Math.max(-r.top / span, 0), 1) : 0;
     }
     w.addEventListener("scroll", readProgress, { passive: true });
     readProgress();
@@ -264,83 +337,84 @@
     function resize() {
       var cw = host.clientWidth, ch = host.clientHeight;
       if (!cw || !ch) return;
-      camera.aspect = cw / ch;
-      camera.updateProjectionMatrix();
+      camera.aspect = cw / ch; camera.updateProjectionMatrix();
       renderer.setSize(cw, ch);
       plant.position.x = cw > 900 ? 2.4 : 0;
     }
     w.addEventListener("resize", resize);
     resize();
 
-    /* ---------- Render only while the section is on screen ---------- */
     var onScreen = true;
     if ("IntersectionObserver" in w) {
       onScreen = false;
       new IntersectionObserver(function (es) {
         es.forEach(function (e) { onScreen = e.isIntersecting; });
-      }, { rootMargin: "120px" }).observe(scroller);
+      }, { rootMargin: "150px" }).observe(scroller);
     }
 
     function ease(t) { return t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t); }
 
-    var spin = 0;
+    var spin = 0, lastIdx = -1;
     var onStage = typeof opts.onStage === "function" ? opts.onStage : null;
-    var lastIdx = -1;
-    var STAGES = mode === "hero" ? 10 : 10;
 
     function frame() {
       requestAnimationFrame(frame);
       if (!onScreen) return;
 
-      prog += (targetProg - prog) * 0.075;
-      if (!reduceMotion) spin += 0.0009;
+      prog += (target - prog) * 0.075;
+      if (!reduceMotion) spin += 0.0006;
 
-      var sf = mode === "hero" ? 6.4 : prog * STAGES;   /* hero shows a fixed, finished view */
+      var sf = prog * STAGES;
       var idx = Math.min(STAGES - 1, Math.floor(sf));
+      var j, list, o, s;
 
-      for (var i = 0; i < 10; i++) {
-        var t = ease(Math.min(Math.max((sf - i) / 0.75, 0), 1));
-        G[i].visible = t > 0.002;
-        if (!G[i].visible) continue;
-        var list = NODES[i];
+      for (j = 0; j < STAGES; j++) {
+        var t = ease(Math.min(Math.max((sf - j) / 0.7, 0), 1));
+        G[j].visible = t > 0.002;
+        if (!G[j].visible) continue;
+        list = NODES[j];
         for (var k = 0; k < list.length; k++) {
-          var o = list[k];
-          var base = o.userData.base !== undefined ? o.userData.base : 1;
-          o.material.opacity = base * t;
+          o = list[k];
+          o.material.opacity = (o.userData.base !== undefined ? o.userData.base : 1) * t;
           if (o.userData.grow) {
-            var s = Math.max(t, 0.001);
+            s = Math.max(t, 0.001);
             o.scale.y = s;
-            o.position.y = (WH / 2) * s;
+            o.position.y = (o.userData.growH / 2) * s;
           }
         }
       }
 
-      /* Plan linework recedes once the slab lands */
-      var fade = ease(Math.min(Math.max((sf - 1) / 0.75, 0), 1));
-      for (var q = 0; q < NODES[0].length; q++) NODES[0][q].material.opacity *= (1 - 0.72 * fade);
+      /* Early design linework recedes once the shell is up */
+      var fade = ease(Math.min(Math.max((sf - 5) / 0.7, 0), 1));
+      [0, 1, 3, 4].forEach(function (gi2) {
+        var l = NODES[gi2];
+        for (var m = 0; m < l.length; m++) l[m].material.opacity *= (1 - 0.85 * fade);
+      });
+      var planFade = ease(Math.min(Math.max((sf - 6) / 0.7, 0), 1));
+      for (var pf = 0; pf < NODES[2].length; pf++) NODES[2][pf].material.opacity *= (1 - 0.8 * planFade);
 
-      /* Qualified wash */
-      var qv = ease(Math.min(Math.max((sf - 9) / 0.8, 0), 1));
+      /* Qualified wash from the handover stage */
+      var qv = ease(Math.min(Math.max((sf - 19) / 0.8, 0), 1));
       if (qv > 0.001) {
-        for (var gi2 = 0; gi2 < 10; gi2++) {
-          var l2 = NODES[gi2];
-          for (var m2 = 0; m2 < l2.length; m2++) {
-            var ob = l2[m2];
+        for (var a2 = 0; a2 < STAGES; a2++) {
+          var l2 = NODES[a2];
+          for (var b2 = 0; b2 < l2.length; b2++) {
+            var ob = l2[b2];
             if (ob.userData.orig) ob.material.color.copy(ob.userData.orig).lerp(QUAL, qv * 0.32);
           }
         }
       }
 
       var p01 = sf / STAGES;
-      var elev = 1.50 - ease(p01) * 0.96;
-      var azim = -0.42 + ease(p01) * 1.35 + spin;
-      var rad = 15.5 + ease(p01) * 7.5;
+      var elev = 1.50 - ease(p01) * 0.98;
+      var azim = -0.45 + ease(p01) * 1.5 + spin;
+      var rad = 16 + ease(p01) * 8;
       camera.position.set(
         Math.sin(azim) * Math.cos(elev) * rad,
-        Math.sin(elev) * rad + 1.2,
+        Math.sin(elev) * rad + 1.3,
         Math.cos(azim) * Math.cos(elev) * rad
       );
-      camera.lookAt(plant.position.x, 1.1, 0);
+      camera.lookAt(plant.position.x, 1.2, 0);
 
       renderer.render(scene, camera);
 
@@ -349,5 +423,5 @@
     requestAnimationFrame(frame);
   }
 
-  w.AkalScene = { mount: mount };
+  w.AkalScene = { mount: mount, STAGES: STAGES };
 })(window, document);
