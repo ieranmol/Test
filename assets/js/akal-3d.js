@@ -356,12 +356,25 @@
 
     var spin = 0, lastIdx = -1;
     var onStage = typeof opts.onStage === "function" ? opts.onStage : null;
+    var onProgress = typeof opts.onProgress === "function" ? opts.onProgress : null;
+
+    /* Pointer parallax — the model answers the cursor, which reads as
+       "this is live" and invites the visitor to keep going. */
+    var pxT = 0, pyT = 0, px = 0, py = 0;
+    if (!reduceMotion) {
+      w.addEventListener("pointermove", function (e) {
+        pxT = (e.clientX / w.innerWidth - 0.5);
+        pyT = (e.clientY / w.innerHeight - 0.5);
+      }, { passive: true });
+    }
 
     function frame() {
       requestAnimationFrame(frame);
       if (!onScreen) return;
 
       prog += (target - prog) * 0.075;
+      px += (pxT - px) * 0.045;
+      py += (pyT - py) * 0.045;
       if (!reduceMotion) spin += 0.0006;
 
       var sf = prog * STAGES;
@@ -406,8 +419,8 @@
       }
 
       var p01 = sf / STAGES;
-      var elev = 1.50 - ease(p01) * 0.98;
-      var azim = -0.45 + ease(p01) * 1.5 + spin;
+      var elev = 1.50 - ease(p01) * 0.98 - py * 0.16;
+      var azim = -0.45 + ease(p01) * 1.5 + spin + px * 0.30;
       var rad = 16 + ease(p01) * 8;
       camera.position.set(
         Math.sin(azim) * Math.cos(elev) * rad,
@@ -418,6 +431,7 @@
 
       renderer.render(scene, camera);
 
+      if (onProgress) onProgress(prog);
       if (onStage && idx !== lastIdx) { lastIdx = idx; onStage(idx); }
     }
     requestAnimationFrame(frame);

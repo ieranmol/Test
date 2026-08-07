@@ -33,8 +33,10 @@
   </div>
 </header>
 
-<!-- INTRO -->
-<section class="blueprint" style="padding-top: calc(var(--nav-h) + 70px); padding-bottom: 70px; position:relative; overflow:hidden;">
+<!-- INTRO + BUILD SEQUENCE share one blueprint background -->
+<div class="blueprint akl3d-shell">
+
+<section class="akl3d-intro" style="padding-top: calc(var(--nav-h) + 70px); padding-bottom: 70px;">
   <span class="crosshair" style="top:26%; left:12%; animation-delay:0s;"><i></i></span>
   <span class="crosshair" style="top:68%; left:85%; animation-delay:1.4s;"><i></i></span>
   <div class="wrap" style="position:relative; z-index:2;">
@@ -48,35 +50,38 @@
         sequence we work through with our clients &mdash; twenty stages from first requirements
         to a qualified, released facility, and the service line accountable at each one.
       </p>
+      <button class="akl3d-cue" type="button" id="akl-cue">
+        <i></i><span>Scroll to build the facility</span>
+      </button>
     </div>
   </div>
 </section>
 
 <!-- 3D BUILD SEQUENCE -->
-<section class="blueprint akl3d-scroller" id="akl3d" data-spy>
+<section class="akl3d-scroller" id="akl3d" data-spy>
   <div class="akl3d-sticky">
     <div class="akl3d-canvas" id="akl3d-canvas" aria-hidden="true"></div>
-    <div class="akl3d-rail" aria-hidden="true">
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
+    <div class="akl3d-rail" aria-label="Build stages">
+      <a href="#stage-1" title="Stage 01" aria-label="Go to stage 1"></a>
+      <a href="#stage-2" title="Stage 02" aria-label="Go to stage 2"></a>
+      <a href="#stage-3" title="Stage 03" aria-label="Go to stage 3"></a>
+      <a href="#stage-4" title="Stage 04" aria-label="Go to stage 4"></a>
+      <a href="#stage-5" title="Stage 05" aria-label="Go to stage 5"></a>
+      <a href="#stage-6" title="Stage 06" aria-label="Go to stage 6"></a>
+      <a href="#stage-7" title="Stage 07" aria-label="Go to stage 7"></a>
+      <a href="#stage-8" title="Stage 08" aria-label="Go to stage 8"></a>
+      <a href="#stage-9" title="Stage 09" aria-label="Go to stage 9"></a>
+      <a href="#stage-10" title="Stage 10" aria-label="Go to stage 10"></a>
+      <a href="#stage-11" title="Stage 11" aria-label="Go to stage 11"></a>
+      <a href="#stage-12" title="Stage 12" aria-label="Go to stage 12"></a>
+      <a href="#stage-13" title="Stage 13" aria-label="Go to stage 13"></a>
+      <a href="#stage-14" title="Stage 14" aria-label="Go to stage 14"></a>
+      <a href="#stage-15" title="Stage 15" aria-label="Go to stage 15"></a>
+      <a href="#stage-16" title="Stage 16" aria-label="Go to stage 16"></a>
+      <a href="#stage-17" title="Stage 17" aria-label="Go to stage 17"></a>
+      <a href="#stage-18" title="Stage 18" aria-label="Go to stage 18"></a>
+      <a href="#stage-19" title="Stage 19" aria-label="Go to stage 19"></a>
+      <a href="#stage-20" title="Stage 20" aria-label="Go to stage 20"></a>
     </div>
     <div class="akl3d-hud" aria-hidden="true">
       <div>Stage <b id="akl-stage">01 / 20</b></div>
@@ -88,11 +93,13 @@
       <hr>
       <div>Status <b id="akl-st">In Design</b></div>
     </div>
+    <div class="akl3d-caption" aria-hidden="true"><b id="akl-cap-no">01</b> &mdash; <span id="akl-cap-t">User requirements &amp; feasibility</span></div>
+    <div class="akl3d-progress" aria-hidden="true"><i id="akl-bar"></i></div>
   </div>
 
   <div class="akl3d-steps">
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-1"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>01</b> / 20 &mdash; Definition</p>
       <h2>User requirements & feasibility</h2>
       <p>Before geometry there is intent. We capture what the facility must make, at what scale, to which market's regulations, and test whether the business case survives contact with GMP reality. The URS written here is the document every later qualification protocol traces back to.</p>
@@ -100,7 +107,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#facility-engineering">Facility Engineering &amp; Expansions</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-2"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>02</b> / 20 &mdash; Definition</p>
       <h2>Site selection & due diligence</h2>
       <p>A site is chosen on constraints, not on price alone. Utility headroom, effluent capacity, floor-to-underside height, floor loading, road access for module delivery, and room to expand later all get assessed before commitment — a cheap site that cannot take a 4 m ceiling void is not cheap.</p>
@@ -108,7 +115,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#facility-engineering">Facility Engineering &amp; Expansions</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-3"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>03</b> / 20 &mdash; Definition</p>
       <h2>Conceptual design & regulatory strategy</h2>
       <p>Room adjacencies fix personnel and material flow, and flow is what an inspector reads first. We set the classified envelope, the airlock positions, and the pressure cascade, then agree the regulatory strategy that the whole design will be defended against.</p>
@@ -116,7 +123,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#facility-engineering">Facility Engineering &amp; Expansions</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-4"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>04</b> / 20 &mdash; Design</p>
       <h2>Detailed design & design qualification</h2>
       <p>Concept becomes a buildable, defensible package: dimensioned layouts, HVAC zoning, utility schematics, and equipment schedules. Design qualification documents that the design meets the URS — done properly here, it removes most of the findings that would otherwise surface during OQ.</p>
@@ -124,7 +131,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#cqv">Commissioning, Qualification &amp; Validation</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-5"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>05</b> / 20 &mdash; Design</p>
       <h2>Procurement & long-lead equipment</h2>
       <p>Cleanroom panels, AHUs, and filling equipment carry lead times measured in months, so procurement starts while design details are still closing. Vendor bids are evaluated technically rather than commercially, and footprints are reserved on the drawing before an order is placed.</p>
@@ -132,7 +139,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#equipment-engineering">Equipment Engineering &amp; Selection</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-6"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>06</b> / 20 &mdash; Construction</p>
       <h2>Civil works & building shell</h2>
       <p>Foundations, structural frame, roof, and envelope. The shell has to deliver the clear internal height the ceiling void needs and the floor loading the equipment demands — both are effectively unfixable afterwards, which is why they are verified against the design before the frame closes.</p>
@@ -140,7 +147,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#project-management">Project Management</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-7"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>07</b> / 20 &mdash; Construction</p>
       <h2>Floor finishes</h2>
       <p>The slab is finished with seamless epoxy or welded vinyl, coved up the wall so there is no square internal corner anywhere a particle can sit. Falls to drain, load ratings, and equipment plinths are set now — retrofitting them means breaking a qualified room open.</p>
@@ -148,7 +155,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#project-management">Project Management</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-8"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>08</b> / 20 &mdash; Construction</p>
       <h2>Walls</h2>
       <p>Modular GMP panel systems go up on the layout grid — flush-finished, non-shedding, with coved junctions at floor and ceiling. Panel joints are sealed and every service penetration is detailed before it is cut, because each one is a future leak on the room integrity test.</p>
@@ -156,7 +163,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#facility-engineering">Facility Engineering &amp; Expansions</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-9"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>09</b> / 20 &mdash; Construction</p>
       <h2>Windows & doors</h2>
       <p>Double-glazed vision panels sit flush with the panel face on both sides — no ledge, no reveal, nothing to clean around. Sightlines let supervisors see a process without gowning into it, and door interlocks are wired so an airlock cannot be opened at both ends at once.</p>
@@ -164,7 +171,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#facility-engineering">Facility Engineering &amp; Expansions</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-10"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>10</b> / 20 &mdash; Construction</p>
       <h2>Cleanroom classification & airlocks</h2>
       <p>Each room is assigned its ISO 14644 class and its place in the pressure cascade — typically 10 to 15 Pa between adjacent grades, stepping down from the cleanest space outward. Gowning and material airlocks become the only routes across a classification boundary.</p>
@@ -172,7 +179,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#qms">QMS &amp; GMP Compliance</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-11"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>11</b> / 20 &mdash; Systems</p>
       <h2>HVAC ducting</h2>
       <p>Supply and return runs are routed above the corridor and branched to each room, sized for the air change rate that room's class demands. Ductwork is cleaned, capped, and pressure-tested to a declared leakage class before anything is closed in — the last moment it is cheap to find a fault.</p>
@@ -180,7 +187,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#facility-engineering">Facility Engineering &amp; Expansions</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-12"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>12</b> / 20 &mdash; Systems</p>
       <h2>AHU installation</h2>
       <p>The air handling unit is the room's lungs and its single largest running cost. Pre-filtration, cooling, reheat, and humidity control are staged in sequence, then tied to controls so temperature, humidity, and differential pressure are trended continuously rather than spot-checked.</p>
@@ -188,7 +195,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#automation">Automation &amp; Digital Transformation</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-13"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>13</b> / 20 &mdash; Systems</p>
       <h2>Process utilities</h2>
       <p>Purified water, WFI, clean steam, compressed air, and process gases are distributed on sloped, drainable, dead-leg-free loops in sanitary stainless. Utility quality is a product quality attribute — these systems carry their own qualification and ongoing monitoring programmes.</p>
@@ -196,7 +203,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#facility-engineering">Facility Engineering &amp; Expansions</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-14"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>14</b> / 20 &mdash; Systems</p>
       <h2>Electrical, BMS & EMS</h2>
       <p>Power distribution, emergency lighting, and containment are installed alongside the building management and environmental monitoring systems. The EMS is what proves the room stayed in a state of control between qualifications, so its sensor placement is a GMP decision, not an electrical one.</p>
@@ -204,7 +211,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#automation">Automation &amp; Digital Transformation</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-15"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>15</b> / 20 &mdash; Systems</p>
       <h2>Cleanroom ceiling & HEPA</h2>
       <p>A walkable ceiling closes the envelope and gives maintenance access from above, so filter changes never require entry into a classified room. Terminal HEPA housings are set on the grid, gel-sealed, then tested in place — the ceiling is where the room's cleanliness is finally made real.</p>
@@ -212,7 +219,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#facility-engineering">Facility Engineering &amp; Expansions</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-16"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>16</b> / 20 &mdash; Equipment</p>
       <h2>Process equipment installation</h2>
       <p>Dispensing, granulation, compression, and coating equipment is set, levelled, connected to utilities, and run through site acceptance testing. Installation is documented to the standard IQ will demand, because re-creating that evidence later is far more expensive than capturing it now.</p>
@@ -220,7 +227,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#equipment-engineering">Equipment Engineering &amp; Selection</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-17"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>17</b> / 20 &mdash; Equipment</p>
       <h2>Packaging lines & serialization</h2>
       <p>Filling, capping, labeling, and case packing arrive as separate machines and have to leave as one line. We integrate vision inspection and serialization for track-and-trace, then tune changeover so the line speed on the quotation is the line speed on the floor.</p>
@@ -228,7 +235,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#serialization">Serialization</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-18"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>18</b> / 20 &mdash; Qualification</p>
       <h2>Commissioning</h2>
       <p>Systems are started, balanced, and proven to work before any qualification protocol is executed. Air balancing, cascade verification, control loop tuning, and punch-list closure happen here — commissioning finds the engineering faults so that qualification can be about evidence, not troubleshooting.</p>
@@ -236,7 +243,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#cqv">Commissioning, Qualification &amp; Validation</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-19"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>19</b> / 20 &mdash; Qualification</p>
       <h2>Qualification & validation</h2>
       <p>Installation, operational, and performance qualification are executed against pre-approved protocols. Cleanroom classification is certified at rest and in operation, computer systems are validated for data integrity, and cleaning and process validation demonstrate the plant makes product reproducibly.</p>
@@ -244,7 +251,7 @@
       <a class="btn btn-outline btn-arrow" href="/Test/services/#cqv">Commissioning, Qualification &amp; Validation</a>
     </div></div></article>
 
-    <article class="akl3d-step"><div class="wrap"><div class="akl3d-copy">
+    <article class="akl3d-step" id="stage-20"><div class="wrap"><div class="akl3d-copy">
       <p class="akl3d-index">Stage <b>20</b> / 20 &mdash; Qualification</p>
       <h2>Handover & inspection readiness</h2>
       <p>Nothing is handed over until it is proven. The turnover package — drawings, protocols, deviations, SOPs, training records, maintenance schedules — is closed out and the quality system is live, so the facility can be inspected on day one rather than month six.</p>
@@ -254,6 +261,8 @@
 
   </div>
 </section>
+
+</div><!-- /.akl3d-shell -->
 
 <!-- CTA -->
 <section style="padding:90px 0;">
@@ -337,13 +346,35 @@
     iso: document.getElementById("akl-iso"), dp: document.getElementById("akl-dp"),
     ac: document.getElementById("akl-ac"), st: document.getElementById("akl-st")
   };
-  var rail = [].slice.call(document.querySelectorAll(".akl3d-rail span"));
+  var rail = [].slice.call(document.querySelectorAll(".akl3d-rail a"));
+
+  var TITLES = [].slice.call(document.querySelectorAll(".akl3d-step h2"))
+                 .map(function (h) { return h.textContent.trim(); });
+  var capNo = document.getElementById("akl-cap-no");
+  var capT  = document.getElementById("akl-cap-t");
+  var bar   = document.getElementById("akl-bar");
+  var cue   = document.getElementById("akl-cue");
+
+  if (cue) {
+    cue.addEventListener("click", function () {
+      var first = document.getElementById("stage-1");
+      if (first) first.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    window.addEventListener("scroll", function () {
+      cue.classList.toggle("gone", window.scrollY > 120);
+    }, { passive: true });
+  }
 
   window.AkalScene.mount({
     scroller: scroller,
     canvas: canvas,
     mode: "full",
+    onProgress: function (p) {
+      if (bar) bar.style.width = (p * 100).toFixed(1) + "%";
+    },
     onStage: function (i) {
+      if (capNo) capNo.textContent = ("0" + (i + 1)).slice(-2);
+      if (capT && TITLES[i]) capT.textContent = TITLES[i];
       el.stage.textContent = ("0" + (i + 1)).slice(-2) + " / 20";
       el.phase.textContent = PHASE[i];
       el.iso.textContent = ISO[i];
