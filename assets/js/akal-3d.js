@@ -114,30 +114,79 @@
       l.userData.base = base; return l;
     }
 
+    /* Perimeter sampled at many points so the outline can be *drawn*
+       progressively via setDrawRange rather than popping in whole. */
+    function rectPts(cx, cz, ww, dd, y, segs) {
+      var pts = [], hw = ww / 2, hd = dd / 2;
+      var corners = [[cx - hw, cz - hd], [cx + hw, cz - hd], [cx + hw, cz + hd], [cx - hw, cz + hd]];
+      for (var s = 0; s < 4; s++) {
+        var a = corners[s], b = corners[(s + 1) % 4];
+        for (var q = 0; q < segs; q++) {
+          var f = q / segs;
+          pts.push(new V(a[0] + (b[0] - a[0]) * f, y, a[1] + (b[1] - a[1]) * f));
+        }
+      }
+      pts.push(new V(corners[0][0], y, corners[0][1]));
+      return pts;
+    }
+    function drawLine(pts, mat, base, seq) {
+      var g = new THREE.BufferGeometry().setFromPoints(pts);
+      var l = new THREE.Line(g, mat);
+      l.userData.base = base;
+      l.userData.draw = pts.length;
+      if (seq !== undefined) l.userData.seq = seq;
+      g.setDrawRange(0, 0);
+      return l;
+    }
+
     var matGrid  = new THREE.LineBasicMaterial({ color: C.teal, transparent: true, opacity: 0.22 });
     var matPlan  = new THREE.LineBasicMaterial({ color: C.tealLight, transparent: true, opacity: 1 });
     var matDim   = new THREE.LineBasicMaterial({ color: C.tealLight, transparent: true, opacity: 0.6 });
     var matGhost = new THREE.LineBasicMaterial({ color: C.copper, transparent: true, opacity: 0.85 });
 
-    /* 00 — URS & feasibility: bare setting-out datum */
-    for (var gx = -7; gx <= 7; gx += 1)
-      G[0].add(seg(new V(gx, 0.01, -4.5), new V(gx, 0.01, 4.5), matGrid, 0.22));
-    for (var gz = -4.5; gz <= 4.5; gz += 1)
-      G[0].add(seg(new V(-7, 0.01, gz), new V(7, 0.01, gz), matGrid, 0.22));
+    /* 00 — URS & feasibility: setting-out datum, wiped in left to right */
+    for (var gx = -7; gx <= 7; gx += 1) {
+      var lx = seg(new V(gx, 0.01, -4.5), new V(gx, 0.01, 4.5), matGrid, 0.22);
+      lx.userData.seq = (gx + 7) / 14;
+      G[0].add(lx);
+    }
+    for (var gz = -4.5; gz <= 4.5; gz += 1) {
+      var lz = seg(new V(-7, 0.01, gz), new V(7, 0.01, gz), matGrid, 0.22);
+      lz.userData.seq = (gz + 4.5) / 9;
+      G[0].add(lz);
+    }
+    /* Survey scan sweeping the site while requirements are captured */
+    var matScan = new THREE.LineBasicMaterial({ color: C.tealLight, transparent: true, opacity: 0.9 });
+    var scan = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new V(-7, 0.05, 0), new V(7, 0.05, 0)]), matScan);
+    scan.userData.base = 0.9; scan.userData.scan = true;
+    G[0].add(scan);
+    /* Datum origin marker, pulsing */
+    var origin = box(0.3, 0.02, 0.3, C.tealLight, { emissive: C.tealLight, emissiveIntensity: 0.9 });
+    origin.position.set(0, 0.06, 0); origin.userData.pulse = true;
+    G[0].add(origin);
 
     /* 01 — Site due diligence: boundary beyond the building line */
-    G[1].add(lineLoop([new V(-8.6, 0.02, -6.1), new V(8.6, 0.02, -6.1),
-                       new V(8.6, 0.02, 6.1),  new V(-8.6, 0.02, 6.1)], matDim, 0.55));
-    [[-8.6, -6.1], [8.6, -6.1], [8.6, 6.1], [-8.6, 6.1]].forEach(function (p) {
+    G[1].add(drawLine(rectPts(0, 0, 17.2, 12.2, 0.02, 22), matDim, 0.55, 0));
+    [[-8.6, -6.1], [8.6, -6.1], [8.6, 6.1], [-8.6, 6.1]].forEach(function (p, pi) {
       var pin = box(0.12, 0.9, 0.12, C.tealLight, { emissive: C.tealLight, emissiveIntensity: 0.5 });
-      pin.position.set(p[0], 0.45, p[1]); G[1].add(pin);
+      pin.position.set(p[0], 0.45, p[1]);
+      pin.userData.seq = 0.25 + pi * 0.18;
+      pin.userData.bob = pi * 1.4;
+      pin.userData.baseY = 0.45;
+      G[1].add(pin);
     });
 
     /* 02 — Conceptual design: room zoning */
-    ROOMS.forEach(function (r) {
-      var hw = r.w / 2, hd = r.d / 2;
-      G[2].add(lineLoop([new V(r.x - hw, 0.03, r.z - hd), new V(r.x + hw, 0.03, r.z - hd),
-                         new V(r.x + hw, 0.03, r.z + hd), new V(r.x - hw, 0.03, r.z + hd)], matPlan, 1));
+    ROOMS.forEach(function (r, ri) {
+      G[2].add(drawLine(rectPts(r.x, r.z, r.w, r.d, 0.03, 10), matPlan, 1, ri / ROOMS.length));
+      if (r.cls === 2 || r.cls === 1) {
+        var zone = box(r.w - 0.12, 0.02, r.d - 0.12, C.teal, { opacity: 0.16, rough: 1 });
+        zone.position.set(r.x, 0.025, r.z);
+        zone.userData.seq = ri / ROOMS.length + 0.12;
+        zone.userData.flash = ri * 0.9;
+        G[2].add(zone);
+      }
     });
 
     /* 03 — Detailed design & DQ: dimension ticks */
@@ -354,7 +403,7 @@
 
     function ease(t) { return t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t); }
 
-    var spin = 0, lastIdx = -1;
+    var spin = 0, lastIdx = -1, clock = 0;
     var onStage = typeof opts.onStage === "function" ? opts.onStage : null;
     var onProgress = typeof opts.onProgress === "function" ? opts.onProgress : null;
 
@@ -373,6 +422,7 @@
       if (!onScreen) return;
 
       prog += (target - prog) * 0.075;
+      clock += 0.016;
       px += (pxT - px) * 0.045;
       py += (pyT - py) * 0.045;
       if (!reduceMotion) spin += 0.0006;
@@ -388,13 +438,55 @@
         list = NODES[j];
         for (var k = 0; k < list.length; k++) {
           o = list[k];
-          o.material.opacity = (o.userData.base !== undefined ? o.userData.base : 1) * t;
-          if (o.userData.grow) {
+          var u = o.userData;
+
+          /* Staggered entry: objects carrying .seq animate in sequence
+             across the stage rather than all appearing together. */
+          var tt = t;
+          if (u.seq !== undefined) {
+            tt = ease(Math.min(Math.max((sf - j - u.seq * 0.55) / 0.55, 0), 1));
+          }
+          o.material.opacity = (u.base !== undefined ? u.base : 1) * tt;
+
+          /* Outlines draw themselves along their length */
+          if (u.draw) o.geometry.setDrawRange(0, Math.max(2, Math.ceil(tt * u.draw)));
+
+          if (u.grow) {
             s = Math.max(t, 0.001);
             o.scale.y = s;
-            o.position.y = (o.userData.growH / 2) * s;
+            o.position.y = (u.growH / 2) * s;
+          }
+
+          if (reduceMotion) continue;
+
+          /* Survey scan sweeping the site during definition */
+          if (u.scan) {
+            var sweep = (clock * 0.42) % 2;
+            o.position.z = -4.5 + (sweep > 1 ? 2 - sweep : sweep) * 9;
+            o.material.opacity *= 0.35 + 0.65 * Math.abs(Math.sin(clock * 1.3));
+          }
+          /* Datum origin pulse */
+          if (u.pulse) {
+            var pl = 1 + Math.sin(clock * 2.4) * 0.35;
+            o.scale.set(pl, 1, pl);
+            o.material.opacity *= 0.55 + 0.45 * Math.abs(Math.sin(clock * 2.4));
+          }
+          /* Survey pins settling */
+          if (u.bob !== undefined) {
+            o.position.y = u.baseY + Math.sin(clock * 1.6 + u.bob) * 0.07;
+          }
+          /* Zoning fills breathing as rooms are classified */
+          if (u.flash !== undefined) {
+            o.material.opacity *= 0.5 + 0.5 * Math.abs(Math.sin(clock * 1.1 + u.flash));
           }
         }
+      }
+
+      /* Survey scan retires once design is fixed */
+      var scanOut = ease(Math.min(Math.max((sf - 3) / 0.8, 0), 1));
+      for (var sc = 0; sc < NODES[0].length; sc++) {
+        if (NODES[0][sc].userData.scan || NODES[0][sc].userData.pulse)
+          NODES[0][sc].material.opacity *= (1 - scanOut);
       }
 
       /* Early design linework recedes once the shell is up */
@@ -422,6 +514,11 @@
       var elev = 1.50 - ease(p01) * 0.98 - py * 0.16;
       var azim = -0.45 + ease(p01) * 1.5 + spin + px * 0.30;
       var rad = 16 + ease(p01) * 8;
+      if (!reduceMotion) {
+        var calm = 1 - ease(Math.min(Math.max(sf / 4, 0), 1));  /* strongest in stages 1-3 */
+        azim += Math.sin(clock * 0.25) * 0.05 * calm;
+        elev += Math.sin(clock * 0.19) * 0.035 * calm;
+      }
       camera.position.set(
         Math.sin(azim) * Math.cos(elev) * rad,
         Math.sin(elev) * rad + 1.3,
