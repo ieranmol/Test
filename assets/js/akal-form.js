@@ -9,7 +9,7 @@
 (function () {
   "use strict";
 
-  var ENDPOINT = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+  var ENDPOINT = "https://script.google.com/macros/s/AKfycbzxxPMM0UQfBWxU2l8l04fEUsvxtwraB2Lf461R83vmxYVZE9NBizTiS3wWyFCwB3_F/exec";
 
   var form = document.getElementById("akf");
   if (!form) return;
