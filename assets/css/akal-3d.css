@@ -79,8 +79,6 @@
 /* ---------- Steps overlay ---------- */
 .akl3d-steps {
   position: relative;
-  z-index: 2;
-  margin-top: calc(-100vh + var(--nav-h));
 }
 
 .akl3d-step {
@@ -326,3 +324,50 @@
   .akl3d-cue i::after { animation: none; }
   .akl3d-progress i { transition: none; }
 }
+
+/* =========================================================
+   FULL-PAGE SCENE
+   The sticky canvas is now the first child of the shell and the
+   whole content column is pulled up over it, so the model stays
+   behind the intro, all twenty stages, the CTA and the footer.
+   .akl3d-flow must never take an overflow value: it is an ancestor
+   of the sticky element and a scroll container would break it.
+   ========================================================= */
+.akl3d-flow {
+  position: relative;
+  z-index: 2;
+  margin-top: calc(-100vh + var(--nav-h));
+}
+
+/* CTA sits on the live scene, so it needs on-dark treatment */
+.akl3d-cta {
+  padding: 96px 0 104px;
+}
+.akl3d-cta .bracket-card {
+  background: rgba(4, 26, 48, 0.72);
+  backdrop-filter: saturate(150%) blur(6px);
+  border-color: rgba(95, 208, 224, 0.28);
+  text-align: center;
+}
+.akl3d-cta .bracket-card h2 { color: #fff; }
+.akl3d-cta .bracket-card .muted { color: rgba(255, 255, 255, 0.74); }
+.akl3d-cta .spec-tag {
+  color: var(--teal-light);
+  border-color: rgba(95, 208, 224, 0.32);
+  background: rgba(23, 162, 184, 0.10);
+}
+
+/* Footer overlays the scene rather than hiding it */
+.akl3d-shell .site-footer {
+  background: rgba(2, 20, 38, 0.86);
+  backdrop-filter: saturate(140%) blur(4px);
+  border-top: 1px solid rgba(95, 208, 224, 0.18);
+}
+
+/* Readout furniture is distracting over the closing sections */
+.akl3d-hud,
+.akl3d-caption,
+.akl3d-rail { transition: opacity 0.6s var(--ease); }
+.akl3d-sticky.at-rest .akl3d-hud,
+.akl3d-sticky.at-rest .akl3d-caption,
+.akl3d-sticky.at-rest .akl3d-rail { opacity: 0; pointer-events: none; }
