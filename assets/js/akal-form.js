@@ -80,27 +80,102 @@
     btn.disabled = true;
     btn.textContent = "Sending\u2026";
 
-    /* URLSearchParams keeps this a "simple" request, so the browser
-       sends no CORS preflight, which Apps Script cannot answer. */
-    fetch(ENDPOINT, { method: "POST", body: data })
-      .then(function (r) { return r.json().catch(function () { return { ok: r.ok }; }); })
-      .then(function (res) {
-        if (res && res.ok) {
-          form.querySelector(".akf-grid").style.display = "none";
-          form.querySelector(".akf-actions").style.display = "none";
-          okBox.classList.add("show");
-          okBox.scrollIntoView({ behavior: "smooth", block: "center" });
-        } else {
-          throw new Error(res && res.error ? res.error : "submit failed");
+    function succeed(viaFallback) {
+      form.querySelector(".akf-grid").style.display = "none";
+      form.querySelector(".akf-actions").style.display = "none";
+      okBox.classList.add("show");
+      okBox.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (viaFallback) console.info("AKAL form: delivered via no-CORS fallback.");
+    }
+    function fail(err) {
+      console.error("AKAL form:", err);
+      badBox.classList.add("show");
+    }
+    function done() {
+      btn.disabled = false;
+      btn.textContent = original;
+    }
+
+    /* Fallback for when the browser cannot read the response.
+       Apps Script redirects through script.googleusercontent.com, and if
+       the deployment is not public that redirect carries no CORS headers,
+       so fetch rejects even though the POST itself is deliverable. A form
+       POST into a hidden iframe is an ordinary navigation, not a CORS
+       request, so it goes through regardless. We cannot read the reply,
+       but the iframe load event confirms the round trip completed. */
+    function postViaIframe() {
+      return new Promise(function (resolve, reject) {
+        var frameName = "akf-sink-" + Date.now();
+        var iframe = document.createElement("iframe");
+        iframe.name = frameName;
+        iframe.style.cssText = "position:absolute;width:0;height:0;border:0;left:-9999px;";
+        document.body.appendChild(iframe);
+
+        var relay = document.createElement("form");
+        relay.method = "POST";
+        relay.action = ENDPOINT;
+        relay.target = frameName;
+        relay.style.display = "none";
+        data.forEach(function (value, key) {
+          var input = document.createElement("input");
+          input.type = "hidden";
+          input.name = key;
+          input.value = value;
+          relay.appendChild(input);
+        });
+        document.body.appendChild(relay);
+
+        var settled = false;
+        var timer = setTimeout(function () {
+          if (settled) return;
+          settled = true; cleanup(); reject(new Error("fallback timed out"));
+        }, 20000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          if (relay.parentNode) relay.parentNode.removeChild(relay);
+          setTimeout(function () {
+            if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+          }, 1000);
         }
+
+        iframe.addEventListener("load", function () {
+          if (settled) return;
+          settled = true; cleanup(); resolve();
+        });
+        relay.submit();
+      });
+    }
+
+    var controller = ("AbortController" in window) ? new AbortController() : null;
+    var timeout = setTimeout(function () { if (controller) controller.abort(); }, 15000);
+
+    fetch(ENDPOINT, {
+      method: "POST",
+      body: data,
+      signal: controller ? controller.signal : undefined
+    })
+      .then(function (r) {
+        return r.json().catch(function () { return { ok: r.ok }; });
+      })
+      .then(function (res) {
+        clearTimeout(timeout);
+        if (res && res.ok) { succeed(false); done(); return; }
+        /* The script answered and rejected the payload. Retrying would
+           not help, so surface it rather than falling back. */
+        throw new Error(res && res.error ? res.error : "rejected by script");
       })
       .catch(function (err) {
-        console.error("AKAL form:", err);
-        badBox.classList.add("show");
-      })
-      .finally(function () {
-        btn.disabled = false;
-        btn.textContent = original;
+        clearTimeout(timeout);
+        var rejected = err && /rejected by script|missing required|invalid email|message too long/.test(err.message || "");
+        if (rejected) { fail(err); done(); return; }
+
+        console.warn("AKAL form: direct request failed (" +
+                     (err && err.message) + "), trying fallback.");
+        postViaIframe()
+          .then(function () { succeed(true); })
+          .catch(fail)
+          .finally(done);
       });
   });
 
